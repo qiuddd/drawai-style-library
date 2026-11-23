@@ -19,7 +19,7 @@ DrawAI 不再有后台制作 Agent：视频由当前对话直接写出来，插�
 
 分镜表可以直接写在画布上（这样别人拿到这张 `.drawai` 还能接着做）：**一张**`【分镜表】`（六列表格，时长写 `172f`，每一镜是表里的一行——**不要一镜建一个文本节点**）+`【风格】`+`【旁白】` 三个文本节点，镜头卡连线上标「第1幕」，图片节点标「【素材】」「【目标帧】545f」。格式见 playbook §4.1；`motion_spec {action:"validate"}` 逐条报缺（分镜被拆成多条会直接报 error），`{action:"scaffold"}` 直接给三块模板节点的 ops；`motion_project create` 不给 `storyboard` 时就读这张表。
 
-0. **定整片风格（mg-styles-15，可选但强烈建议）** — 用户说「要扁平矢量 / 包豪斯 / 像素 / HUD / 拼贴 / 液态这种味道」时，不要凭形容词自由发挥：`mg_style {action:"list"}` 看 14 种风格的判据与色板（上游 15 支里的 04-3d-render「C4D/Blender 质感」没有收录：它靠 Blender 离线出图，插件里出不了同等质感，需要就走外部渲好当素材回灌，**不要用 CSS 滤镜假扮 CGI**）→ `{action:"read", slug}` 拿施工包（判据、色板、字体替代、节奏、8 节移植 brief、上游源码清单）→ `diagram_apply addNode {shape:"mgstyle", slug}` 建风格节点并连到视频节点。建工程时它的 `palette` 会写成 `theme.ts`、brief 全文写成 `STYLE.md`、节奏（fps/时长/画幅/每拍帧数）成为 spec 的缺省值。**写第一镜之前先读 `STYLE.md`**：判据（signature）是「像不像」的唯一标准，brief 的第 5 节给了可直接跑的骨架代码。一条片子只用一种整片风格；镜头卡管单镜运动方式，两者可以并用。
+0. **先查案例，再定整片风格**。用 `mg_style {action:"cases", query:"用途 风格 动效"}` 检索新文案或复刻需求。用 `{action:"case", slug}` 读复用方法、参数与来源，需要具体实现才传 `files`。案例有本地入口时优先沿用原引擎和配置，按原引擎预览。使用内置整片风格时，用 `mg_style {action:"list"}` 看判据与色板，`{action:"read", slug}` 拿施工包，再用 `diagram_apply addNode {shape:"mgstyle", slug}` 建风格节点并连到视频节点。建工程时色板进入 `theme.ts`，brief 进入 `STYLE.md`，节奏成为 spec 的缺省值。写第一镜前先读 `STYLE.md`。一条片子只用一种整片风格，可以同时挂镜头卡。
 
    风格 = 整片视觉语言（色板/字体/网格/动效语法/节奏），镜头卡 = 单镜的运动方式（推拉、数字滚动、形变）。先定风格再排卡，别反过来。
 

@@ -178,6 +178,10 @@ draft_content.json   draft:true 时额外写一份草稿（结构按剪映 36000
 
 切镜用 `-ss/-to` + libx264 crf18 而不是 `-c copy`：copy 只能从关键帧起切，会偏 1–2 秒。`--draft` 时材料 id、三条轨道（video/audio/text）、视频轨总长与微秒时间码都自洽，但剪映能否原样导入没有验证过，交付时要如实说明。
 
+## 外部视频案例
+
+收到文案或复刻需求时，可先用 `mg_style {action:"cases", query:"HUD 产品规格扫描"}` 查找案例，再用 `{action:"case", slug}` 读取选中的引擎、参数、提示词和来源。需要源码时再传 `files`。有源码的案例可以在独立工程里套用，渲染结果可回到画布做片段或素材。接入方式、验收范围和收录步骤见[外部视频案例库](video-cases.md)。
+
 ## 整片风格（mg-styles-15）
 
 14 种 MG 视觉语言，来源 [Vincentwei1021/mg-styles-15](https://github.com/Vincentwei1021/mg-styles-15)（MIT，commit `49052d8`）：上游是 15 份结构化提示词 + 15 支手写 `renderAt(t)` 成片（Canvas2D / WebGL / three.js），这里把它们编译成能在 Remotion 里施工的风格包。

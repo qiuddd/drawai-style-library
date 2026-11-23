@@ -42,7 +42,7 @@ import { createAudioService } from './audio-service.js'
 import { frozenAudioFile, importAudioFile } from './audio-media.js'
 import { ensureFfmpeg, ffmpegCacheDirectory, ffmpegState } from './ffmpeg-manager.js'
 import { ensureVideoRuntime, videoRuntimeState, videoRuntimeDirectory } from './motion/video-runtime.js'
-import { shotCardCatalog, enforceMotionCards, motionCardContract, mgStyleCatalog, mgStyleKit, mgStyleSources, mgStyleFile, mgStyleFileSize } from './motion-library.js'
+import { shotCardCatalog, enforceMotionCards, motionCardContract, mgStyleCatalog, mgStyleKit, mgStyleSources, mgStyleFile, mgStyleFileSize, searchVideoCases, readVideoCase } from './motion-library.js'
 import { searchShotCards, resolveShotStyle, shotCardData, isShotCardNode } from './shotcard-core.js'
 import { searchMgStyles, resolveMgStyle, mgStyleData, isMgStyleNode } from './mgstyle-core.js'
 import { captureStyleFrames } from './motion/style-frames.js'
@@ -2530,6 +2530,7 @@ motion_preview / motion_render / motion_qa / motion_export 有意**不在自己�
    规矩：不改比例、不改描边、不重上色（官方允许的黑白版除外）；字标的大小写、字重、字距按官方来。
 
 2. 定镜头表（设计，不写代码）— 先用 shotcraft_search 按关键词/分类找准确的卡名与样式；**对选中的卡再用 cardId+styleKey 搜一次**，把它的配方（recipe：参数表、动效核心、已知坑）和 demo 源码读回来。跳过这一步，卡就只是个标签。然后用 diagram_apply addNode {shape:"shotcard",cardId,styleKey,x,y,as:"shot"} 建卡、addEdge 从卡连到视频节点，连线顺序就是镜头顺序。**建了卡就必须连**：没连的卡不会进 assets、不参与排期，create 会直接报错——断连不是"只作参考"，是三样一起丢。
+   接到新视频文案或复刻需求时，先用 mg_style {action:"cases", query:"用途 风格 动效"} 查案例。用 {action:"case", slug} 读取命中案例的引擎、可改的内容、动效参数、提示词与许可；优先沿用已验证的工程或组件。reference 只提供上游链接，需要画布内制作时仍按下面的整片风格和镜头卡流程。
    如果这条片子要的是**整片视觉语言**（扁平矢量、线条、等轴、拼贴、包豪斯、像素、HUD…），先用 mg_style {action:"list"} 挑一种，{action:"read", slug} 读它的施工包（判据/色板/节奏/移植 brief），再 diagram_apply addNode {shape:"mgstyle", slug} 连到视频节点。两者分工：风格管整片（色板、字体、节奏、动效语法），镜头卡管单镜运动方式，可以同时用；一条片子只用一种整片风格。
    **引擎是硬约束**：read 返回里的 engines 就是上游真用的引擎（three / webgl2 / webgl / canvas2d / dom），engineFiles 是证据文件。上游用 three.js 或 WebGL2 的，移植必须真的跑同一套引擎——three 或 @remotion/three 在 canvas 上渲染，或原生 WebGL2 + GLSL；**不许用 CSS 3D、div 层叠、Canvas2D 渐变模糊「简化」替代**。STYLE.md 的「引擎契约」写了上游证据与逐引擎做法；motion_render 启动前会扫工程源码，重引擎缺失直接拒绝渲染。
    **动效是风格的重要组成**：read 返回的 motion 概括转场、冲击、相机、模糊、颗粒和二次运动。可用 mg_style {action:"frames", slug} 读取已准备的本地参考帧辅助理解；没有参考帧时根据施工包继续并说明，不运行上游演示截帧。根据创作主题独立设计画面，不照搬参考作品内容。
@@ -6687,11 +6688,11 @@ function sanitizeNewName(raw) {
   ctx.effect(() => registerHostTool(defineTool({
     name: 'mg_style',
     description: 'DrawAI 内置的 15 种整片 MG 动效风格（mg-styles 库）：扁平矢量 / 线条动画 / 等轴 2.5D / 逐帧手绘 / 拼贴 / 液态 / 形变 / 包豪斯 / 80s 复古 / 玻璃拟态 / 综艺花字 / 粗描边贴纸科普 / 像素 / 赛博 HUD / 水墨写意。上游那支 04-3d-render（C4D/Blender 质感的 CGI 软着陆）没有收录：画面是 Blender 离线渲的，插件里没有同等质感的等价物——用 CSS 滤镜凑出来的 CGI 只会更假，需要那种质感就外部渲好当素材回灌（motion_assets capture / 参考段）。这是「整片风格」（一种片子的整体视觉语言），与 shotcraft_search 的「单镜动效卡」互补、可同时用。action:"list" 列出全部；"search" 按关键词检索；"read" 读某个风格的施工包（可检验判据 + 色板 + 字体 + 节奏 + 效果配方 + 上游提示词 + Remotion 移植 brief）；"source" 读上游成片源码正文；"frames" 读取本地参考帧（不启动上游演示，缺素材包时下载一次约 40MB）；"install" 预下载/检查参考帧素材包（给 file 就从本地 .tar.gz 或已解压的集合安装，不联网）；参考帧是可选的，缺失时报告原因并按施工包继续。选中后 diagram_apply 加 shape:"mgstyle" 节点并连到视频节点，motion_project 会把风格写进工程主题与 STYLE.md。',
-    parameters: { action: { type: 'string', enum: ['list', 'search', 'read', 'source', 'frames', 'install'], required: true },
-      slug: { type: 'string', description: '风格 slug，如 09-bauhaus' },
-      query: { type: 'string', description: 'search：关键词（中英文风格名、用途、视觉特征）' },
-      limit: { type: 'number', description: 'list/search 返回条数，默认 15/8' },
-      files: { type: 'array', items: { type: 'string' }, description: 'source：上游源码相对路径（如 demos/09-bauhaus/film.js）；不传则列出该风格全部文件' },
+    parameters: { action: { type: 'string', enum: ['list', 'search', 'read', 'source', 'frames', 'install', 'cases', 'case'], required: true, description: 'cases 检索外部案例；case 读取单项的复用方法、引擎、参数、提示词与固定版本的原作者链接' },
+      slug: { type: 'string', description: '风格或案例 slug，如 09-bauhaus 或 lemo-hologram-hud' },
+      query: { type: 'string', description: 'search/cases：关键词（中英文风格名、用途、视觉特征）' },
+      limit: { type: 'number', description: 'list/search/cases 返回条数，默认 15/8/8' },
+      files: { type: 'array', items: { type: 'string' }, description: 'source 或 case：从对应条目的文件列表选取相对路径，按需读正文' },
       times: { type: 'array', items: { type: 'number' }, description: 'frames：来源视频的时间点（秒），返回最接近的本地参考帧并去重；合集素材使用合集时间，见结果 timeBasis' },
       count: { type: 'number', description: 'frames：最多返回几张本地参考帧，默认 8；可用不足时返回实际数量' },
       file: { type: 'string', description: 'install：本地素材包路径，Release 里的 .tar.gz 或已经解压好的集合目录；给了就完全不联网，校验（大小/sha256/逐文件）与自动下载一致' } },
@@ -6699,6 +6700,17 @@ function sanitizeNewName(raw) {
       render: (_args, value) => [{ type: 'text', text: value.summary + '\n' + value.details }] },
     async execute(args) {
       const action = args.action || 'list'
+      if (action === 'cases') {
+        const cases = searchVideoCases(args.query)
+        const limit = Math.min(20, Math.max(1, Math.floor(Number(args.limit) || 8)))
+        return { summary: '找到 ' + cases.length + ' 个外部视频案例',
+          details: JSON.stringify({ total: cases.length, cases: cases.slice(0, limit),
+            hint: '用 action:"case" 和 slug 读取单项，只有提供 localRoot 的案例随插件提供源码。' }) }
+      }
+      if (action === 'case') {
+        const selected = readVideoCase(args.slug, jsonArray(args.files))
+        return { summary: '已读案例 ' + selected.name, details: JSON.stringify(selected) }
+      }
       const pack = (style) => ({ slug: style.slug, name: style.name, en: style.en, oneLiner: style.oneLiner,
         tags: style.tags, signature: style.signature, palette: style.palette, fonts: style.fonts, rhythm: style.rhythm,
         engine: style.engine, engines: style.engines || [], engineNote: style.engineNote || '',
