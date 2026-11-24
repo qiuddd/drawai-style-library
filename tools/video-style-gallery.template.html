@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>视频风格库 · DrawAI</title>
+  <link rel="icon" href="data:,">
   <style>
     :root {
       color-scheme: dark;
@@ -60,6 +61,9 @@
     .tab:hover { color: var(--text); background: var(--raised); }
     .tab[aria-pressed="true"] { background: #293222; color: var(--accent); border-color: #3e4d2b; }
     .tab small { margin-left: 6px; opacity: .75; font-variant-numeric: tabular-nums; }
+    .availability { margin: 10px 0 0; padding: 9px 3px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+    .availability strong { color: var(--text); font-weight: 650; }
+    .availability span { display: inline-block; margin-right: 13px; }
     .results-bar { display: flex; justify-content: space-between; align-items: center; min-height: 51px; color: var(--muted); font-size: .88rem; }
     .reset { color: var(--accent); background: transparent; border: none; padding: 6px 0 6px 10px; }
     .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
@@ -72,6 +76,7 @@
     .image-slot.no-image::before { content: ''; position: absolute; width: 48%; aspect-ratio: 1.52; transform: rotate(-12deg); border: 1px solid #b3cca957; border-radius: 13px; }
     .image-slot.no-image::after { content: ''; position: absolute; width: 36%; aspect-ratio: 1.52; transform: rotate(9deg); border: 1px solid #7e9a9d6e; border-radius: 13px; }
     .poster-text { position: relative; z-index: 1; color: #c2d9c8; font-size: .92rem; font-weight: 700; }
+    .media-label { position: absolute; left: 8px; bottom: 8px; z-index: 1; max-width: calc(100% - 16px); padding: 3px 7px; border-radius: 5px; background: #101619e8; color: #e8eee5; font-size: .72rem; }
     .card-info { display: grid; gap: 7px; padding: 12px 13px 14px; }
     .card-meta { color: var(--muted); font-size: .74rem; display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; }
     .card-meta span { overflow: hidden; text-overflow: ellipsis; }
@@ -130,7 +135,7 @@
         <div class="stats" aria-label="收录数量">
           <span><strong id="stat-items"></strong>项目与案例</span>
           <span><strong id="stat-sources"></strong>来源</span>
-          <span><strong id="stat-prepared"></strong>本地可用</span>
+          <span><strong id="stat-prepared"></strong>本地资源</span>
         </div>
         <a href="#browse" class="primary">浏览风格 <span aria-hidden="true">↓</span></a>
       </div>
@@ -148,6 +153,11 @@
           <select id="category" aria-label="题材"><option value="">全部分类</option></select>
         </div>
         <div class="tabs" id="tabs" aria-label="可用范围"></div>
+        <p class="availability">
+          <span><strong>本地资源</strong> 可用的内置风格、模板或样片</span>
+          <span><strong>上游源码</strong> 跳到作者仓库获取工程</span>
+          <span><strong>参考案例</strong> 可看效果、原作或提示词</span>
+        </p>
       </div>
       <div class="results-bar"><span id="result-count" aria-live="polite"></span><button type="button" class="reset" id="reset" hidden>清除筛选</button></div>
       <div class="grid" id="grid"></div>
@@ -194,8 +204,8 @@
     const isLocal = item => ['builtin', 'local-demo', 'content-swap', 'rendered'].includes(item.status);
     const scopes = [
       { id: 'all', text: '全部', matches: () => true },
-      { id: 'local', text: '本地可用', matches: isLocal },
-      { id: 'source', text: '有上游源码', matches: item => item.status === 'upstream-source' },
+      { id: 'local', text: '本地资源', matches: isLocal },
+      { id: 'source', text: '上游源码', matches: item => item.status === 'upstream-source' },
       { id: 'reference', text: '参考案例', matches: item => item.status === 'reference' },
       { id: 'saved', text: '收藏', matches: item => saved.has(item.slug) },
     ];
@@ -220,7 +230,7 @@
       const source = url(item.thumb, ['https:', 'data:']);
       const displayPlaceholder = () => {
         slot.classList.add('no-image');
-        slot.append(element('span', 'poster-text', item.subcategory || item.category || '风格参考'));
+        slot.append(element('span', 'poster-text', source ? '封面暂未加载' : '暂无封面'));
       };
       if (!source) { displayPlaceholder(); return slot; }
       const img = element('img');
@@ -259,7 +269,10 @@
       const meta = element('div', 'card-meta');
       meta.append(element('span', '', sources[item.source].name), element('span', isLocal(item) ? 'ready' : '', labels[item.status]));
       info.append(meta, element('h3', '', item.name), element('div', 'card-engine', item.category || item.engine));
-      open.append(preview(item), info);
+      const cover = preview(item);
+      const mediaLabel = item.video ? '本地视频' : item.previewCredit ? '动效截图' : '';
+      if (mediaLabel) cover.append(element('span', 'media-label', mediaLabel));
+      open.append(cover, info);
       const favorite = element('button', 'favorite');
       favorite.type = 'button';
       updateFavorite(item, favorite);
@@ -354,7 +367,7 @@
       byId('detail-title').textContent = item.name;
       byId('description').textContent = item.description || item.en || '';
       byId('description').hidden = !byId('description').textContent;
-      const note = item.verification || (item.status === 'upstream-source' ? '可到原仓库获取源码与风格说明。'
+      const note = item.previewCredit || item.verification || (item.status === 'upstream-source' ? '可到原仓库获取源码和风格说明，运行环境以上游说明为准。'
         : item.status === 'reference' ? '可查阅原作或上游示例。' : '');
       byId('detail-status').textContent = note;
       byId('detail-status').hidden = !note;
@@ -385,13 +398,16 @@
       if (origin.repo) addLink(links, '原仓库许可', origin.repo + '/blob/' + origin.commit + '/LICENSE');
       byId('copy-note').textContent = '';
       const media = byId('detail-media');
-      const file = url(item.video, ['file:']);
+      const file = url(item.video || item.upstreamVideo, ['file:', 'https:']);
       if (file) {
         const video = element('video');
         video.controls = true;
-        video.preload = 'metadata';
+        video.preload = item.video ? 'metadata' : 'none';
         video.src = file;
         video.poster = url(item.thumb, ['https:', 'data:']);
+        video.addEventListener('error', () => {
+          if (video.isConnected) media.replaceChildren(preview(item, false));
+        }, { once: true });
         media.replaceChildren(video);
       } else {
         media.replaceChildren(preview(item, false));

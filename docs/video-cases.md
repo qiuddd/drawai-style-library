@@ -6,6 +6,10 @@
 
 在仓库根运行 `node tools/build-video-style-gallery.mjs`，双击工作区里的 `视频风格库总览.html`。也可传一个绝对输出路径。页面包含搜索、来源和内容分类、收藏、案例详情、样片播放和 DrawAI 调用复制。索引和本机已有的封面会嵌入 HTML，上游图像、样片和源文件按原链接打开。
 
+总览的「本地资源」包含内置风格、附带源码的模板和本机样片。「上游源码」跳转固定提交中的作者工程。「参考案例」提供原作、提示词或动效资料。Overlay Studio 的动效预览由上游原组件绘制，截图嵌入 HTML 后可以离线看。Lemo-Opuscar 可在详情尝试播放作者的在线视频，原版链接也保留。
+
+更新 Overlay Studio 封面时，先按对应版本的上游说明启动本机开发服务，再运行 `node tools/capture-overlay-gallery-covers.mjs <motion-playground目录> http://127.0.0.1:5199/`，最后重新生成总览。封面图片位于 `tools/video-style-gallery-assets/overlay/`。
+
 现有索引由人工整理的 [catalog.json](../src/motion/cases/catalog.json) 和按固定提交导入的 [discovery.json](../src/motion/cases/discovery.json) 组成。总览也展示 DrawAI 内置风格与同工作区中的本地样片。Lemo-Opuscar 的风格说明和 Awesome Opus 的创作者提示词保留原链接。Overlay Studio 逐卡保留原始组件入口。可用范围按索引标注。
 
 更新上游库时，在 `catalog.json` 里修改各来源的 commit，运行 `node tools/import-video-case-index.mjs`，然后构建插件和 HTML。可用 `DRAWAI_CASE_SOURCE_CACHE` 指定上游元数据缓存。切换固定提交时用新缓存目录，或者让脚本直接读取上游。

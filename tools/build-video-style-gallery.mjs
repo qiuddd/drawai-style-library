@@ -6,8 +6,10 @@ import { videoCaseEntries, videoCaseLinks, videoCaseSources } from '../src/motio
 const workspace = fileURLToPath(new URL('../../', import.meta.url))
 const output = resolve(process.argv[2] || resolve(workspace, '视频风格库总览.html'))
 const mg15 = 'drawai-lab-data/packs/mg15/preview/thumbs/'
+const builtInMedia = new URL('../showcase/media/', import.meta.url)
 const sampleRoot = '风格库验收/外部案例首批/'
 const lighterRoot = '风格库验收/05-cel-boil-火机点燃/'
+const overlayCoverRoot = new URL('video-style-gallery-assets/overlay/', import.meta.url)
 const localProofs = {
   'lemo-hologram-hud': [sampleRoot + 'KITE-t02.95.png', sampleRoot + 'HUD-无人机-3秒.mp4'],
   'explainer-continuous-world': [sampleRoot + '连续空间-字幕验收.jpg', sampleRoot + '连续空间-6秒.mp4'],
@@ -26,7 +28,7 @@ async function localAsset(path, embed = false) {
   try {
     if (!embed) return (await stat(file)).isFile() ? pathToFileURL(file).href : undefined
     const bytes = await readFile(file)
-    const type = extname(file) === '.png' ? 'png' : 'jpeg'
+    const type = { '.png': 'png', '.webp': 'webp' }[extname(file)] || 'jpeg'
     return 'data:image/' + type + ';base64,' + bytes.toString('base64')
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
@@ -46,7 +48,9 @@ const builtIn = await Promise.all(hostStyleCatalog.styles.map(async (style) => (
   slug: style.slug, source: 'drawai', name: style.name, en: style.en, status: 'builtin',
   category: nativeCategories[style.slug] || '图形与排版', tags: style.tags,
   description: style.oneLiner, engine: style.engine,
-  thumb: await localAsset(mg15 + style.slug + '.jpg', true),
+  thumb: await localAsset(mg15 + style.slug + '.jpg', true)
+    || await localAsset(fileURLToPath(new URL(style.slug + '.jpg', builtInMedia)), true),
+  video: await localAsset(fileURLToPath(new URL(style.slug + '.mp4', builtInMedia))),
   preview: 'https://fourzkw.github.io/dsh-drawai/styles/',
   command: { action: 'read', slug: style.slug },
 })))
@@ -72,10 +76,20 @@ const local = [
 const external = await Promise.all(videoCaseEntries.map(async (item) => {
   const [cover, video] = localProofs[item.slug] || []
   const { links, files, vendor, directory, recipe, parameters, ...metadata } = item
+  const isOverlay = item.source === 'overlay-studio'
+  const overlayCover = isOverlay
+    ? await localAsset(fileURLToPath(new URL(item.slug.slice('overlay-'.length) + '.webp', overlayCoverRoot)), true)
+    : undefined
+  const localCover = cover ? await localAsset(cover, true) : undefined
+  const upstreamVideo = item.source === 'lemo-opuscar' && item.preview
+    ? 'https://lemomo-ai.github.io/lemo-opuscar-films/' + item.slug.slice('lemo-'.length) + '.mp4'
+    : undefined
   return {
     ...metadata, category: caseCategories[item.slug] || item.category, links: videoCaseLinks(item),
-    thumb: cover ? (await localAsset(cover, true)) || item.thumb : item.thumb,
+    thumb: localCover || overlayCover || item.thumb,
     video: video ? await localAsset(video) : undefined,
+    upstreamVideo,
+    previewCredit: overlayCover ? '用 Overlay Studio 原组件渲染的示例截图。' : undefined,
     command: { action: 'case', slug: item.slug },
   }
 }))
