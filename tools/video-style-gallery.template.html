@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>视频风格库 · DrawAI</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101214; --surface: #181c20; --raised: #20252a; --line: #30363d;
+      --text: #f1f2ec; --muted: #adb4b8; --accent: #d9ee85; --radius: 14px;
+      font: 15px/1.55 "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    *, ::before, ::after { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    button, input, select { color: var(--text); }
+    a { color: var(--accent); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 3px;
+    }
+    [hidden] { display: none !important; }
+    .wrap { width: min(1440px, 100%); margin: 0 auto; padding-inline: clamp(18px, 4vw, 60px); }
+    .mast { border-bottom: 1px solid var(--line); }
+    .mast .wrap { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; gap: 12px; align-items: center; color: var(--text); text-decoration: none; font-weight: 700; }
+    .brand-mark { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 8px; color: #1a2212; background: var(--accent); font-size: 13px; }
+    .mast-link { color: var(--muted); background: transparent; border: 0; padding: 8px 0 8px 10px; }
+    .mast-link:hover { color: var(--text); }
+    .hero { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(25px, 4vw, 70px); align-items: center; padding-block: clamp(30px, 5vw, 64px); }
+    h1 { margin: 0; font-weight: 750; font-size: clamp(2.35rem, 5.15vw, 5.05rem); letter-spacing: -.07em; line-height: 1.12; }
+    .hero p { font-size: 1.08rem; margin-block: 17px 22px; max-width: 25em; color: var(--muted); }
+    .stats { display: flex; gap: 12px 23px; flex-wrap: wrap; margin: 19px 0 26px; color: var(--muted); font-size: .9rem; }
+    .stats strong { color: var(--text); font-size: 1.01rem; margin-right: .33em; font-variant-numeric: tabular-nums; }
+    .primary, .plain { display: inline-flex; align-items: center; gap: 10px; padding: 9px 15px; min-height: 42px; border: 1px solid transparent; border-radius: 9px; text-decoration: none; font-weight: 650; }
+    .primary { background: var(--accent); color: #1a2110; }
+    .primary:hover { background: #e7f5b4; }
+    .plain { background: var(--raised); border-color: var(--line); color: var(--text); }
+    .plain:hover { border-color: #788086; }
+    .hero-preview { padding: 0; border: 1px solid #42514d; border-radius: 17px; overflow: hidden; position: relative; min-width: 0; width: 100%; aspect-ratio: 1.9; background: #0b151a; text-align: left; box-shadow: 0 24px 50px #0003; }
+    .hero-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hero-label { position: absolute; inset: auto 0 0; padding: 27px 20px 14px; background: linear-gradient(transparent, #091013ed 86%); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .hero-label strong { display: block; font-size: 1.04rem; }
+    .hero-label span { color: #dde5e6; font-size: .83rem; }
+    .hero-label b { white-space: nowrap; color: var(--accent); font-weight: 600; }
+    .browse { padding-bottom: 46px; scroll-margin-top: 12px; }
+    .browse h2 { margin: 0 0 15px; font-size: 1.7rem; letter-spacing: -.03em; }
+    .controls { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 13px; }
+    .inputs { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(143px, .28fr) minmax(146px, .28fr); gap: 9px; }
+    .search { position: relative; }
+    .search span { position: absolute; left: 11px; top: 8px; font-size: 1.25rem; color: var(--muted); pointer-events: none; }
+    input, select { background: #111519; min-height: 43px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; width: 100%; }
+    input { padding-left: 39px; }
+    input::placeholder { color: #a0a7ac; }
+    .tabs { margin-top: 11px; display: flex; flex-wrap: wrap; gap: 7px; }
+    .tab { border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); padding: 5px 10px; white-space: nowrap; }
+    .tab:hover { color: var(--text); background: var(--raised); }
+    .tab[aria-pressed="true"] { background: #293222; color: var(--accent); border-color: #3e4d2b; }
+    .tab small { margin-left: 6px; opacity: .75; font-variant-numeric: tabular-nums; }
+    .results-bar { display: flex; justify-content: space-between; align-items: center; min-height: 51px; color: var(--muted); font-size: .88rem; }
+    .reset { color: var(--accent); background: transparent; border: none; padding: 6px 0 6px 10px; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+    .card { position: relative; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; overflow: hidden; }
+    .card:hover { border-color: #596465; }
+    .card-open { cursor: pointer; width: 100%; display: block; padding: 0; border: 0; background: transparent; text-align: left; }
+    .card-open:focus-visible { outline-offset: -3px; }
+    .image-slot { position: relative; width: 100%; aspect-ratio: 16 / 9; display: grid; place-items: center; background: linear-gradient(135deg, #202a30, #162026 68%, #22332b); overflow: hidden; }
+    .image-slot img { height: 100%; width: 100%; object-fit: cover; position: absolute; inset: 0; }
+    .image-slot.no-image::before { content: ''; position: absolute; width: 48%; aspect-ratio: 1.52; transform: rotate(-12deg); border: 1px solid #b3cca957; border-radius: 13px; }
+    .image-slot.no-image::after { content: ''; position: absolute; width: 36%; aspect-ratio: 1.52; transform: rotate(9deg); border: 1px solid #7e9a9d6e; border-radius: 13px; }
+    .poster-text { position: relative; z-index: 1; color: #c2d9c8; font-size: .92rem; font-weight: 700; }
+    .card-info { display: grid; gap: 7px; padding: 12px 13px 14px; }
+    .card-meta { color: var(--muted); font-size: .74rem; display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; }
+    .card-meta span { overflow: hidden; text-overflow: ellipsis; }
+    .card-meta .ready { color: var(--accent); }
+    .card h3 { font-size: 1rem; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-engine { color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .favorite { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 8px; border: 1px solid #7d8c8b68; background: #11191ee3; color: var(--text); font-size: 19px; line-height: 1; }
+    .favorite[aria-pressed="true"] { color: var(--accent); }
+    .pagination { display: flex; gap: 13px; align-items: center; justify-content: center; margin-top: 25px; color: var(--muted); }
+    .pagination button:disabled { cursor: default; opacity: .45; }
+    .empty { border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); padding: 38px 15px; text-align: center; }
+    footer { padding-block: 17px; border-top: 1px solid var(--line); color: var(--muted); font-size: .83rem; }
+    footer p { margin: 0; }
+    dialog { width: min(780px, calc(100% - 26px)); max-height: calc(100% - 26px); padding: 0; border: 1px solid #4e5b5b; border-radius: 18px; color: var(--text); background: var(--surface); }
+    dialog::backdrop { background: #080a0cd9; backdrop-filter: blur(3px); }
+    .detail-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 22px; }
+    .detail-top h2 { margin: 2px 0 0; font-size: clamp(1.3rem, 4vw, 1.9rem); line-height: 1.3; }
+    .eyeline { color: var(--accent); font-size: .78rem; }
+    .close { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; min-width: 36px; height: 36px; font-size: 1.2rem; }
+    #detail-media .image-slot, #detail-media video { max-height: 52vh; background-color: #0f141a; width: 100%; display: block; }
+    #detail-media .no-image { display: none; }
+    #detail-media img { object-fit: contain; }
+    .detail-body { padding: 18px 22px 23px; }
+    .detail-body p { margin: 0 0 13px; }
+    .detail-extra { color: var(--muted); }
+    .detail-body dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 15px; margin: 0 0 16px; overflow-wrap: anywhere; }
+    .detail-body dt { color: var(--muted); }
+    .detail-body dd { margin: 0; }
+    .detail-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .detail-links .plain, .detail-links .primary { min-height: 37px; font-size: .85rem; }
+    #copy-note { margin-top: 10px; color: var(--accent); min-height: 1.4em; overflow-wrap: anywhere; }
+    @media (max-width: 1050px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 740px) {
+      .hero { grid-template-columns: 1fr; gap: 22px; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .inputs { grid-template-columns: 1fr 1fr; }
+      .search { grid-column: 1 / -1; }
+      .card-info { padding-inline: 9px; gap: 4px; }
+      .card-meta { font-size: .69rem; }
+    }
+    @media (max-width: 360px) { .card-meta { flex-wrap: wrap; gap: 2px; } }
+  </style>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap">
+      <a class="brand" href="#"><span class="brand-mark" aria-hidden="true">▶</span>DrawAI 风格库</a>
+      <button type="button" class="mast-link" id="mast-saved">☆ 我的收藏</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title">视频风格库</h1>
+        <p>看样片选风格，从现成的引擎、镜头和动效开始做下一条视频。</p>
+        <div class="stats" aria-label="收录数量">
+          <span><strong id="stat-items"></strong>项目与案例</span>
+          <span><strong id="stat-sources"></strong>来源</span>
+          <span><strong id="stat-prepared"></strong>本地可用</span>
+        </div>
+        <a href="#browse" class="primary">浏览风格 <span aria-hidden="true">↓</span></a>
+      </div>
+      <button type="button" class="hero-preview" id="hero-preview" hidden>
+        <span id="hero-image"></span>
+        <span class="hero-label"><span><strong id="hero-name"></strong><span id="hero-detail"></span></span><b>查看样片 ↗</b></span>
+      </button>
+    </section>
+    <section class="browse" id="browse" aria-labelledby="browse-title">
+      <h2 id="browse-title">浏览风格</h2>
+      <div class="controls">
+        <div class="inputs">
+          <label class="search"><span aria-hidden="true">⌕</span><input type="search" id="search" aria-label="搜索风格" placeholder="搜索风格、用途或引擎，如 HUD、像素、手绘"></label>
+          <select id="source" aria-label="来源"><option value="">全部来源</option></select>
+          <select id="category" aria-label="题材"><option value="">全部分类</option></select>
+        </div>
+        <div class="tabs" id="tabs" aria-label="可用范围"></div>
+      </div>
+      <div class="results-bar"><span id="result-count" aria-live="polite"></span><button type="button" class="reset" id="reset" hidden>清除筛选</button></div>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty" hidden></div>
+      <div class="pagination" id="pagination" hidden>
+        <button type="button" class="plain" id="previous">← 上一页</button>
+        <span id="page-number"></span>
+        <button type="button" class="plain" id="next">下一页 →</button>
+      </div>
+    </section>
+    <noscript><p>请在浏览器启用 JavaScript 后浏览风格和筛选案例。</p></noscript>
+  </main>
+  <footer><div class="wrap"><p>目录与本地封面可离线浏览。上游预览、提示词和源码链接需要联网。作者与许可保留在各案例详情中。</p></div></footer>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="detail-top">
+      <div><div id="detail-source" class="eyeline"></div><h2 id="detail-title"></h2></div>
+      <button type="button" class="close" id="close" aria-label="关闭详情">×</button>
+    </div>
+    <div id="detail-media"></div>
+    <div class="detail-body">
+      <p id="description"></p>
+      <p class="detail-extra" id="detail-status"></p>
+      <dl id="detail-fields"></dl>
+      <div class="detail-links" id="detail-links"></div>
+      <div id="copy-note" role="status"></div>
+    </div>
+  </dialog>
+  <script id="gallery-data" type="application/json"><!-- DRAWAI_GALLERY_DATA --></script>
+  <script>
+    const { items, sources } = JSON.parse(document.getElementById('gallery-data').textContent);
+    const byId = id => document.getElementById(id);
+    const state = { scope: 'all', page: 1 };
+    const pageSize = 24;
+    const search = byId('search'), source = byId('source'), category = byId('category');
+    const grid = byId('grid'), detail = byId('detail');
+    const storageKey = 'drawai-video-gallery-favorites';
+    let saved = new Set();
+    try { saved = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]')); } catch {}
+
+    const labels = {
+      builtin: '内置风格', 'local-demo': '本地样片', 'content-swap': '本地模板', rendered: '本地模板',
+      'upstream-source': '上游源码', reference: '参考案例',
+    };
+    const isLocal = item => ['builtin', 'local-demo', 'content-swap', 'rendered'].includes(item.status);
+    const scopes = [
+      { id: 'all', text: '全部', matches: () => true },
+      { id: 'local', text: '本地可用', matches: isLocal },
+      { id: 'source', text: '有上游源码', matches: item => item.status === 'upstream-source' },
+      { id: 'reference', text: '参考案例', matches: item => item.status === 'reference' },
+      { id: 'saved', text: '收藏', matches: item => saved.has(item.slug) },
+    ];
+
+    function element(tag, className, value) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (value) node.textContent = value;
+      return node;
+    }
+
+    function url(value, protocols) {
+      if (!value) return '';
+      try {
+        const parsed = new URL(value);
+        return protocols.includes(parsed.protocol) ? parsed.href : '';
+      } catch { return ''; }
+    }
+
+    function preview(item, lazy = true) {
+      const slot = element('div', 'image-slot');
+      const source = url(item.thumb, ['https:', 'data:']);
+      const displayPlaceholder = () => {
+        slot.classList.add('no-image');
+        slot.append(element('span', 'poster-text', item.subcategory || item.category || '风格参考'));
+      };
+      if (!source) { displayPlaceholder(); return slot; }
+      const img = element('img');
+      img.alt = '';
+      img.loading = lazy ? 'lazy' : 'eager';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => { img.remove(); displayPlaceholder(); }, { once: true });
+      img.src = source;
+      slot.append(img);
+      return slot;
+    }
+
+    function toggleSaved(item, button) {
+      if (saved.has(item.slug)) saved.delete(item.slug);
+      else saved.add(item.slug);
+      try { localStorage.setItem(storageKey, JSON.stringify([...saved])); } catch {}
+      updateFavorite(item, button);
+      updateTabs();
+      if (state.scope === 'saved') render();
+    }
+
+    function updateFavorite(item, button) {
+      const active = saved.has(item.slug);
+      button.setAttribute('aria-pressed', String(active));
+      button.setAttribute('aria-label', active ? '取消收藏' : '收藏');
+      button.title = active ? '取消收藏' : '收藏';
+      button.textContent = active ? '★' : '☆';
+    }
+
+    function card(item) {
+      const card = element('article', 'card');
+      const open = element('button', 'card-open');
+      open.type = 'button';
+      open.addEventListener('click', () => showDetail(item));
+      const info = element('div', 'card-info');
+      const meta = element('div', 'card-meta');
+      meta.append(element('span', '', sources[item.source].name), element('span', isLocal(item) ? 'ready' : '', labels[item.status]));
+      info.append(meta, element('h3', '', item.name), element('div', 'card-engine', item.category || item.engine));
+      open.append(preview(item), info);
+      const favorite = element('button', 'favorite');
+      favorite.type = 'button';
+      updateFavorite(item, favorite);
+      favorite.addEventListener('click', () => toggleSaved(item, favorite));
+      card.append(open, favorite);
+      return card;
+    }
+
+    function selectScope(scope) {
+      state.scope = scope;
+      state.page = 1;
+      render();
+    }
+
+    const tabButtons = scopes.map(scope => {
+      const button = element('button', 'tab', scope.text);
+      button.type = 'button';
+      button.append(element('small'));
+      button.addEventListener('click', () => selectScope(scope.id));
+      byId('tabs').append(button);
+      return button;
+    });
+
+    function updateTabs() {
+      for (const [index, scope] of scopes.entries()) {
+        tabButtons[index].setAttribute('aria-pressed', String(scope.id === state.scope));
+        tabButtons[index].querySelector('small').textContent = items.filter(scope.matches).length;
+      }
+      byId('mast-saved').textContent = '☆ 我的收藏' + (saved.size ? ' ' + saved.size : '');
+    }
+
+    const searchable = items.map(item => [item.name, item.en, item.slug, item.author, item.category, item.subcategory,
+      item.engine, item.description, item.tags?.join(' '), sources[item.source].name].filter(Boolean).join(' ').toLowerCase());
+
+    function render() {
+      const words = search.value.toLowerCase().trim().split(/[\s,，、]+/).filter(Boolean);
+      const scope = scopes.find(scope => scope.id === state.scope);
+      const matches = items.filter((item, index) => scope.matches(item) && (!source.value || item.source === source.value)
+        && (!category.value || item.category === category.value) && words.every(word => searchable[index].includes(word)));
+      const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+      state.page = Math.min(state.page, pages);
+      const start = (state.page - 1) * pageSize;
+      const visible = matches.slice(start, start + pageSize);
+      grid.replaceChildren(...visible.map(card));
+      byId('empty').hidden = Boolean(visible.length);
+      byId('empty').textContent = state.scope === 'saved' ? '当前筛选下没有收藏，点卡片上的 ☆ 就能收进来。' : '没有找到匹配风格。试试缩短关键词或切换来源。';
+      byId('result-count').textContent = matches.length + ' 项' + (visible.length ? ' · 第 ' + (start + 1) + '–' + (start + visible.length) + ' 项' : '');
+      byId('reset').hidden = !search.value && !source.value && !category.value && state.scope === 'all';
+      byId('pagination').hidden = pages <= 1;
+      byId('page-number').textContent = state.page + ' / ' + pages;
+      byId('previous').disabled = state.page <= 1;
+      byId('next').disabled = state.page >= pages;
+      updateTabs();
+    }
+
+    const linkLabels = {
+      upstreamStylePrompt: '上游风格提示词', upstreamPrompt: '上游提示词', upstreamDemo: '上游示例',
+      sourceDirectory: '上游源码', cardSource: '动效源码与参数', cardRegistry: '上游卡片目录',
+      upstreamBuild: '上游构建脚本', director: '导演手册', motionCraft: '动效参数指南',
+      visualMetaphors: '画面隐喻表', subtitle: '示例字幕', credits: '原作者署名',
+    };
+
+    function addLink(parent, text, value, primary = false) {
+      const href = url(value, ['https:', 'file:']);
+      if (!href) return;
+      const link = element('a', primary ? 'primary' : 'plain', text + ' ↗');
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      parent.append(link);
+    }
+
+    async function copyCommand(command) {
+      const text = 'mg_style ' + JSON.stringify(command);
+      try {
+        if (!navigator.clipboard) throw new Error('clipboard unavailable');
+        await navigator.clipboard.writeText(text);
+        byId('copy-note').textContent = '已复制调用方式。';
+      } catch {
+        byId('copy-note').textContent = text;
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(byId('copy-note'));
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    }
+
+    function showDetail(item) {
+      const origin = sources[item.source];
+      byId('detail-source').textContent = origin.name + ' · ' + labels[item.status];
+      byId('detail-title').textContent = item.name;
+      byId('description').textContent = item.description || item.en || '';
+      byId('description').hidden = !byId('description').textContent;
+      const note = item.verification || (item.status === 'upstream-source' ? '可到原仓库获取源码与风格说明。'
+        : item.status === 'reference' ? '可查阅原作或上游示例。' : '');
+      byId('detail-status').textContent = note;
+      byId('detail-status').hidden = !note;
+      const fields = byId('detail-fields');
+      fields.replaceChildren();
+      const pairs = [
+        ['作者', item.author], ['分类', item.subcategory || item.category], ['引擎', item.engine],
+        ['样片时长', item.durationSeconds ? item.durationSeconds + ' 秒' : ''],
+        ['关键词', item.tags?.slice(0, 9).join(' · ')], ['授权', origin.license],
+        ['提示词', item.promptPartial ? '上游标注为片段' : ''], ['案例 ID', item.slug],
+      ];
+      for (const [label, value] of pairs) {
+        if (value) fields.append(element('dt', '', label), element('dd', '', value));
+      }
+      const links = byId('detail-links');
+      links.replaceChildren();
+      if (item.command) {
+        const copy = element('button', 'primary', '复制 DrawAI 调用');
+        copy.type = 'button';
+        copy.addEventListener('click', () => copyCommand(item.command));
+        links.append(copy);
+      }
+      addLink(links, '原版预览', item.preview, !item.command);
+      if (item.original !== item.preview) addLink(links, '原作者发布', item.original);
+      for (const [key, value] of Object.entries(item.links || {})) {
+        if (linkLabels[key]) addLink(links, linkLabels[key], value);
+      }
+      if (origin.repo) addLink(links, '原仓库许可', origin.repo + '/blob/' + origin.commit + '/LICENSE');
+      byId('copy-note').textContent = '';
+      const media = byId('detail-media');
+      const file = url(item.video, ['file:']);
+      if (file) {
+        const video = element('video');
+        video.controls = true;
+        video.preload = 'metadata';
+        video.src = file;
+        video.poster = url(item.thumb, ['https:', 'data:']);
+        media.replaceChildren(video);
+      } else {
+        media.replaceChildren(preview(item, false));
+      }
+      if (!detail.open) detail.showModal();
+      detail.scrollTop = 0;
+    }
+
+    for (const id of new Set(items.map(item => item.source))) {
+      source.add(new Option(sources[id].name, id));
+    }
+    for (const name of [...new Set(items.map(item => item.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN'))) {
+      category.add(new Option(name, name));
+    }
+    byId('stat-items').textContent = items.length.toLocaleString('zh-CN');
+    byId('stat-sources').textContent = new Set(items.map(item => item.source)).size;
+    byId('stat-prepared').textContent = items.filter(isLocal).length;
+    const featured = items.find(item => item.slug === 'lemo-hologram-hud');
+    if (featured) {
+      byId('hero-preview').hidden = false;
+      byId('hero-image').append(preview(featured, false));
+      byId('hero-name').textContent = featured.name;
+      byId('hero-detail').textContent = '同一引擎 · 可切换电动车和无人机';
+      byId('hero-preview').addEventListener('click', () => showDetail(featured));
+    }
+    for (const control of [search, source, category]) {
+      control.addEventListener(control === search ? 'input' : 'change', () => { state.page = 1; render(); });
+    }
+    byId('mast-saved').addEventListener('click', () => {
+      selectScope('saved');
+      byId('browse').scrollIntoView({ block: 'start' });
+    });
+    byId('reset').addEventListener('click', () => {
+      search.value = ''; source.value = ''; category.value = '';
+      selectScope('all');
+    });
+    for (const [id, delta] of [['previous', -1], ['next', 1]]) {
+      byId(id).addEventListener('click', () => {
+        state.page += delta;
+        render();
+        byId('browse').scrollIntoView({ block: 'start' });
+      });
+    }
+    byId('close').addEventListener('click', () => detail.close());
+    detail.addEventListener('close', () => byId('detail-media').replaceChildren());
+    render();
+  </script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { parse } from '@babel/parser'
 import { resolveShotStyle, shotCardSelections } from './shotcard-core.js'
 import { mgStyleSelection, resolveMgStyle } from './mgstyle-core.js'
+import { videoCaseEntries, videoCaseLinks, videoCaseProvenance } from './motion/cases/index.js'
 export const shotCardCatalog = JSON.parse(readFileSync(new URL('./motion/shotcraft/catalog.json', import.meta.url), 'utf8'))
 const base = new URL('./motion/shotcraft/upstream/', import.meta.url)
 export const shotcraftLibrary = JSON.parse(readFileSync(new URL('manifest.json', base), 'utf8'))
@@ -102,33 +103,31 @@ export function enforceMotionCards(composition, input) {
 
 const mgRoot = new URL('./motion/mgstyles/', import.meta.url)
 const caseRoot = new URL('./motion/cases/', import.meta.url)
-const videoCaseCatalog = JSON.parse(readFileSync(new URL('catalog.json', caseRoot), 'utf8'))
+const caseRank = { 'content-swap': 0, rendered: 0, 'upstream-source': 1, reference: 2 }
 
 export function searchVideoCases(query = '') {
   const terms = String(query).trim().toLowerCase().split(/[\s,，、]+/).filter(Boolean)
-  return videoCaseCatalog.cases
-    .map(({ slug, name, description, source, status, engine, tags }) => {
-      const keywords = [slug, name, source, ...tags].map((word) => word.toLowerCase())
+  return videoCaseEntries
+    .map(({ slug, name, en, description, source, status, engine, category, subcategory, tags, preview }) => {
+      const keywords = [slug, name, en, source, category, subcategory, ...tags].filter(Boolean).map((word) => word.toLowerCase())
       const haystack = [description, engine, ...keywords].join(' ').toLowerCase()
       const hits = terms.filter((term) => haystack.includes(term) || keywords.some((word) => term.includes(word))).length
       const score = hits + (terms.includes(slug) ? 100 : 0)
-      return { case: { slug, name, description, source, status, engine, tags }, score }
+      return { case: { slug, name, description, source, status, engine, category, tags, preview }, score }
     })
     .filter(({ score }) => !terms.length || score > 0)
-    .sort((a, b) => b.score - a.score || Number(a.case.status === 'reference') - Number(b.case.status === 'reference'))
+    .sort((a, b) => b.score - a.score || caseRank[a.case.status] - caseRank[b.case.status])
     .map((match) => match.case)
 }
 
 export function readVideoCase(slug, files = []) {
-  const selected = videoCaseCatalog.cases.find((item) => item.slug === slug)
+  const selected = videoCaseEntries.find((item) => item.slug === slug)
   if (!selected) throw new Error('未知视频案例：' + (slug || '未指定 slug') + '，请先用 mg_style cases 检索')
-  const { vendor, links, files: available = [], ...info } = selected
-  const { repo, commit, license } = videoCaseCatalog.sources[info.source]
-  const blob = repo + '/blob/' + commit + '/'
+  const { vendor, links, directory, thumb, files: available = [], ...info } = selected
   const result = {
     ...info,
-    provenance: { repo, commit, license, licenseUrl: blob + 'LICENSE' },
-    links: Object.fromEntries(Object.entries(links).map(([key, path]) => [key, blob + path])),
+    provenance: videoCaseProvenance(selected),
+    links: videoCaseLinks(selected),
     files: available,
   }
   if (files.some((file) => !available.includes(file))) {

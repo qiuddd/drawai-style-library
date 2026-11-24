@@ -2,6 +2,14 @@
 
 案例供编程助手检索和复用。独立模板保留原来的引擎和要改的输入。画布内制作可以引用案例导出的素材，也可以在现有镜头卡和整片风格流程里复用具体组件。
 
+## 打开风格总览
+
+在仓库根运行 `node tools/build-video-style-gallery.mjs`，双击工作区里的 `视频风格库总览.html`。也可传一个绝对输出路径。页面包含搜索、来源和内容分类、收藏、案例详情、样片播放和 DrawAI 调用复制。索引和本机已有的封面会嵌入 HTML，上游图像、样片和源文件按原链接打开。
+
+现有索引由人工整理的 [catalog.json](../src/motion/cases/catalog.json) 和按固定提交导入的 [discovery.json](../src/motion/cases/discovery.json) 组成。总览也展示 DrawAI 内置风格与同工作区中的本地样片。Lemo-Opuscar 的风格说明和 Awesome Opus 的创作者提示词保留原链接。Overlay Studio 逐卡保留原始组件入口。可用范围按索引标注。
+
+更新上游库时，在 `catalog.json` 里修改各来源的 commit，运行 `node tools/import-video-case-index.mjs`，然后构建插件和 HTML。可用 `DRAWAI_CASE_SOURCE_CACHE` 指定上游元数据缓存。切换固定提交时用新缓存目录，或者让脚本直接读取上游。
+
 ## 第一次调用
 
 ```json
@@ -37,5 +45,5 @@ node engine/render.mjs 0 180 continuous-world.mp4
 
 1. 在索引新增稳定 slug，写明作者、仓库、固定提交、原始许可、用途、引擎和提示词入口。
 2. 授权允许再分发时才收录源码。保留逐文件许可与素材来源。把适合复用的参数和可替换的输入写出来，配一条项目原创提示词。
-3. 按实际验收更新状态。`reference` 表示能查阅上游，`rendered` 表示本机完成原样渲染，`content-swap` 表示已按同一套代码验证过内容替换。把画幅、字体替换和已验证范围记录在 `verification`。
+3. 按实际可用范围更新状态。`reference` 表示可查阅上游案例，`upstream-source` 表示可到上游获取源码，`rendered` 表示本机完成重渲染，`content-swap` 表示已按同一套代码验证过内容替换。已验证的画幅、字体替换和范围记录在 `verification`。
 4. 运行 `npm run build`，再用 `mg_style cases` 和 `mg_style case` 检查检索、许可链接、入口和允许读取的文件。
