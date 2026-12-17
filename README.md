@@ -2,8 +2,10 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-drawai)](https://www.npmjs.com/package/dsh-drawai) [![npm downloads](https://img.shields.io/npm/dt/dsh-drawai)](https://www.npmjs.com/package/dsh-drawai) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-> **在线风格展示：<https://fourzkw.github.io/dsh-drawai/styles/>**  
-> 15 种整片风格索引与移植说明；每种风格均附本地提示词和样片。
+> **在线风格放映室：<https://qiuddd.github.io/drawai-style-library/>**  
+> 15 种整片风格索引与移植说明；每种风格均附样片、本地提示词和通用制作模板，可直接复制提示词。  
+> **视频风格库总览：<https://qiuddd.github.io/drawai-style-library/library/>**  
+> 846 项风格与视频案例索引，可搜索、按来源/分类筛选，点开即可播放样片并复制 DrawAI 调用。
 
 **在 DeepSeek Harness 里，用自然语言和可编辑画布一起画图、处理素材、制作动效视频。**
 

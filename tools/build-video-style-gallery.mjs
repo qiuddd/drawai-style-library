@@ -1,10 +1,26 @@
-import { readFile, stat, writeFile } from 'node:fs/promises'
-import { extname, resolve } from 'node:path'
+import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { basename, dirname, extname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { videoCaseEntries, videoCaseLinks, videoCaseSources } from '../src/motion/cases/index.js'
 
+const argv = process.argv.slice(2)
+const siteFlag = argv.indexOf('--site')
+// 站点模式：node tools/build-video-style-gallery.mjs --site <dir>
+// 生成的 HTML 内视频改为相对地址，并复制到 <dir>/media/，可直接部署到 GitHub Pages 等静态托管。
+// 不带 --site 时保持原行为：输出到工作区根目录，视频用本机 file:// 绝对地址。
+const siteDir = siteFlag === -1 ? undefined : resolve(argv[siteFlag + 1] || '_site')
+const positional = siteFlag === -1 ? argv : argv.filter((arg, index) => arg !== '--site' && index !== siteFlag + 1)
 const workspace = fileURLToPath(new URL('../../', import.meta.url))
-const output = resolve(process.argv[2] || resolve(workspace, '视频风格库总览.html'))
+const output = siteDir
+  ? resolve(siteDir, 'index.html')
+  : resolve(positional[0] || resolve(workspace, '视频风格库总览.html'))
+const trackedMediaRoot = fileURLToPath(new URL('./video-style-gallery-media/', import.meta.url))
+const publishedNames = {
+  'HUD-无人机-3秒.mp4': 'hud-drone-3s.mp4',
+  '连续空间-6秒.mp4': 'continuous-world-6s.mp4',
+  '火机点燃-3秒.mp4': 'lighter-3s.mp4',
+  'pilot.mp4': 'pencil-book-pilot.mp4',
+}
 const mg15 = 'drawai-lab-data/packs/mg15/preview/thumbs/'
 const builtInMedia = new URL('../showcase/media/', import.meta.url)
 const sampleRoot = '风格库验收/外部案例首批/'
@@ -23,17 +39,42 @@ const caseCategories = {
   'awesome-pixel-voiceover': '像素与游戏',
 }
 
+async function isFile(file) {
+  try { return (await stat(file)).isFile() } catch (error) {
+    if (error.code === 'ENOENT') return false
+    throw error
+  }
+}
+
 async function localAsset(path, embed = false) {
   const file = resolve(workspace, path)
-  try {
-    if (!embed) return (await stat(file)).isFile() ? pathToFileURL(file).href : undefined
-    const bytes = await readFile(file)
-    const type = { '.png': 'png', '.webp': 'webp' }[extname(file)] || 'jpeg'
-    return 'data:image/' + type + ';base64,' + bytes.toString('base64')
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+  if (embed) {
+    try {
+      const bytes = await readFile(file)
+      const type = { '.png': 'png', '.webp': 'webp' }[extname(file)] || 'jpeg'
+      return 'data:image/' + type + ';base64,' + bytes.toString('base64')
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+      return undefined
+    }
+  }
+  const name = publishedNames[basename(path)] || basename(path)
+  if (siteDir) {
+    const repoPath = relative(fileURLToPath(new URL('../', import.meta.url)), file).replace(/\\/g, '/')
+    if (repoPath.startsWith('showcase/media/')) {
+      // 与风格放映室共用站点根 media/ 下的同一份仓库样片，不重复复制
+      return (await isFile(file)) ? '../media/' + encodeURIComponent(name) : undefined
+    }
+    const tracked = resolve(trackedMediaRoot, name)
+    if (await isFile(tracked) || await isFile(file)) {
+      const source = await isFile(tracked) ? tracked : file
+      await mkdir(resolve(siteDir, 'media'), { recursive: true })
+      await copyFile(source, resolve(siteDir, 'media', name))
+      return 'media/' + encodeURIComponent(name)
+    }
     return undefined
   }
+  return (await isFile(file)) ? pathToFileURL(file).href : undefined
 }
 
 const hostStyleCatalog = JSON.parse(await readFile(new URL('../src/motion/mgstyles/catalog.json', import.meta.url), 'utf8'))
@@ -105,6 +146,11 @@ const prepared = new Set(['content-swap', 'rendered'])
 const items = [...local, ...external.filter(item => prepared.has(item.status)), ...builtIn,
   ...external.filter(item => !prepared.has(item.status))]
 const payload = JSON.stringify({ sources, items }).replace(/</g, '\\u003c')
-const template = await readFile(new URL('video-style-gallery.template.html', import.meta.url), 'utf8')
+const stylesLink = siteDir
+  ? '<a class="mast-link" href="../" style="text-decoration:none">← 风格放映室 · 复制提示词</a>'
+  : ''
+const template = (await readFile(new URL('video-style-gallery.template.html', import.meta.url), 'utf8'))
+  .replace('<!-- DRAWAI_STYLES_LINK -->', () => stylesLink)
+await mkdir(dirname(output), { recursive: true })
 await writeFile(output, template.replace('<!-- DRAWAI_GALLERY_DATA -->', () => payload))
-console.log('已生成 ' + output + '（' + items.length + ' 项）')
+console.log('已生成 ' + output + '（' + items.length + ' 项' + (siteDir ? '，站点模式' : '，本地模式') + '）')

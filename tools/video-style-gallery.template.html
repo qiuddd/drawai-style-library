@@ -124,7 +124,7 @@
   <header class="mast">
     <div class="wrap">
       <a class="brand" href="#"><span class="brand-mark" aria-hidden="true">▶</span>DrawAI 风格库</a>
-      <button type="button" class="mast-link" id="mast-saved">☆ 我的收藏</button>
+      <div style="display: flex; align-items: center; gap: 14px"><!-- DRAWAI_STYLES_LINK --><button type="button" class="mast-link" id="mast-saved">☆ 我的收藏</button></div>
     </div>
   </header>
   <main class="wrap">
@@ -222,7 +222,10 @@
       try {
         const parsed = new URL(value);
         return protocols.includes(parsed.protocol) ? parsed.href : '';
-      } catch { return ''; }
+      } catch {
+        // 站点模式下的相对路径（../media/x.mp4、media/x.mp4）
+        return value.startsWith('//') ? '' : value;
+      }
     }
 
     function preview(item, lazy = true) {
